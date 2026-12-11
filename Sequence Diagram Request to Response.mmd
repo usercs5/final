@@ -1,0 +1,22 @@
+sequenceDiagram
+    actor Client
+    participant Ctrl as LibraryController
+    participant Facade as LibraryOperationsFacade
+    participant Factory as LoanPolicyFactory
+    participant Dec as BookCheckoutDecorator
+    participant Repo as JPA Repositories (H2)
+    participant Pub as LibraryEventPublisher
+    participant Obs as Email & Audit Observers
+
+    Client->>Ctrl: POST /api/library/loans/borrow
+    Ctrl->>Facade: borrowBook(BorrowRequest)
+    Facade->>Repo: findByMemberCode & findByIsbn
+    Facade->>Factory: createPolicy(MemberTier.STUDENT)
+    Factory-->>Facade: StudentLoanPolicy (14 days, max 5)
+    Facade->>Dec: BaseBookCheckout -> DamageInsurance -> PrintedSlip
+    Dec-->>Facade: description + total serviceFee ($1.35)
+    Facade->>Repo: decrement copies & save(LoanRecord)
+    Facade->>Pub: publish(BOOK_BORROWED)
+    Pub->>Obs: onLibraryEvent(event)
+    Facade-->>Ctrl: LoanRecord
+    Ctrl-->>Client: HTTP 201 Created (ApiResponse)
