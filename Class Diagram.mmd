@@ -1,0 +1,80 @@
+classDiagram
+    class LibraryController {
+        -LibraryOperationsFacade facade
+        +borrowBook(BorrowRequest)
+        +returnBook(ReturnRequest)
+        +reserveRoom(ReservationRequest)
+    }
+
+    class LibraryOperationsFacade {
+        <<Facade>>
+        -LoanPolicyFactory policyFactory
+        -LibraryEventPublisher eventPublisher
+        +borrowBook(BorrowRequest) LoanRecord
+        +returnBook(ReturnRequest) LoanRecord
+        +reserveStudyRoom(ReservationRequest) StudyRoomReservation
+    }
+
+    class LibraryConfigManager {
+        <<Singleton>>
+        -double baseDailyOverdueRate
+        -boolean examWeekMode
+        +getInstance()$ LibraryConfigManager
+    }
+
+    class LoanPolicyFactory {
+        <<Factory Method>>
+        +createPolicy(MemberTier) LoanPolicy
+    }
+    class LoanPolicy {
+        <<interface>>
+        +getLoanDurationDays() int
+        +getMaxConcurrentBooks() int
+    }
+    LoanPolicy <|.. StudentLoanPolicy
+    LoanPolicy <|.. FacultyLoanPolicy
+    LoanPolicy <|.. GuestLoanPolicy
+    LoanPolicyFactory --> LoanPolicy
+
+    class FineCalculationStrategy {
+        <<Strategy>>
+        +calculateFine(long, double) double
+    }
+    FineCalculationStrategy <|.. StandardFineStrategy
+    FineCalculationStrategy <|.. ExamWeekWaiverFineStrategy
+    FineCalculationStrategy <|.. FacultyGraceFineStrategy
+
+    class BookCheckoutComponent {
+        <<Decorator>>
+        +getDescription() String
+        +getServiceCost() double
+    }
+    BookCheckoutComponent <|.. BaseBookCheckout
+    BookCheckoutComponent <|.. BookCheckoutDecorator
+    BookCheckoutDecorator <|-- DamageInsuranceDecorator
+    BookCheckoutDecorator <|-- PrintedSlipDecorator
+
+    class ReservationTicket {
+        <<Builder>>
+        +Builder
+    }
+
+    class LibraryEventPublisher {
+        <<Observer Subject>>
+        +publish(LibraryEvent)
+    }
+    class LibraryEventListener {
+        <<Observer>>
+        +onLibraryEvent(LibraryEvent)
+    }
+    LibraryEventListener <|.. EmailAlertObserver
+    LibraryEventListener <|.. AuditLogObserver
+    LibraryEventPublisher o-- LibraryEventListener
+
+    LibraryController --> LibraryOperationsFacade
+    LibraryOperationsFacade --> LoanPolicyFactory
+    LibraryOperationsFacade --> FineCalculationStrategy
+    LibraryOperationsFacade --> BookCheckoutComponent
+    LibraryOperationsFacade --> ReservationTicket
+    LibraryOperationsFacade --> LibraryEventPublisher
+    LibraryOperationsFacade --> LibraryConfigManager
